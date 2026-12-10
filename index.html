@@ -1326,6 +1326,9 @@ function pointInLatLng(lat, lng, poly) {
 
 let {coverage: SIGINT_COVERAGE, counts: TOWER_COUNTS} = computeRealCoverage();
 const TOWER_COUNTS_STATIC = {'1':85,'2':145,'3':172,'4':12,'5':23,'6':13,'7':59,'8':8,'9':17,'10':104};
+// CCTV cameras per district — Open Data BCN inventory 2024, used in both
+// the analysis panel correlations and as a fusion domain.
+const CCTV_BY_DISTRICT = {'1':38,'2':32,'3':20,'4':9,'5':7,'6':14,'7':11,'8':13,'9':12,'10':9};
 
 function buildCCTVMarkers() {
   if(markerGroup){map.removeLayer(markerGroup);markerGroup=null;}
@@ -1776,8 +1779,8 @@ function buildSourcesPanel() {
       source:"Mossos d'Esquadra · Generalitat de Catalunya Open Data",
       endpoint:'analisi.transparenciacatalunya.cat · Dataset qnyt-emjc',
       update:'Monthly · Current data: 2024',
-      method:"Aggregated by ABP (Àrea Bàsica Policial), the 10 Barcelona police districts. Single-month fetch (June 2024) multiplied by 12 for annual estimate. Crime types mapped from Catalan Penal Code categories to six operational categories: theft, assault, robbery, vandalism, drugs, fraud.",
-      limitation:"Annual figures are estimates extrapolated from one month. Seasonal variation not captured. Data covers Mossos jurisdiction only, Guàrdia Urbana incidents reported separately.",
+      method:"Full-year 2024 aggregation via SoQL GROUP BY query (sum(total_coneguts) grouped by ABP district and crime type, any=2024). One request returns all 10 districts server-side. Crime types mapped from Catalan Penal Code categories to six operational categories: theft, assault, robbery, vandalism, drugs, fraud.",
+      limitation:"Data covers Mossos d'Esquadra jurisdiction only; Guàrdia Urbana incidents are reported separately. District boundaries are ABP (Àrea Bàsica Policial), not identical to the 10 administrative districts but aligned for this analysis.",
       integrity:"Official Mossos d'Esquadra statistics. Same data used in Generalitat annual crime reports."
     },
     {
@@ -1914,8 +1917,21 @@ function buildSourcesPanel() {
   setTimeout(tickClock, 1000);
 })();
 
-function showLoading(text,sub){}
-function hideLoading(){}
+function showLoading(text, sub) {
+  let el = document.getElementById('_loadingToast');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = '_loadingToast';
+    el.style.cssText = 'position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:rgba(4,12,24,.96);border:1px solid var(--border2);font-family:var(--mono);font-size:10px;color:var(--accent);padding:7px 16px;letter-spacing:.12em;z-index:9999;pointer-events:none;transition:opacity .3s;white-space:nowrap';
+    document.body.appendChild(el);
+  }
+  el.innerHTML = (text || 'LOADING') + (sub ? `<span style="color:var(--muted2);margin-left:10px">${sub}</span>` : '');
+  el.style.opacity = '1';
+}
+function hideLoading() {
+  const el = document.getElementById('_loadingToast');
+  if (el) el.style.opacity = '0';
+}
 function showError(msg){
   // Errors are now surfaced subtly via the feed-status dots, not a loud banner.
   // This remains only for genuinely critical, user-actionable messages; routine
@@ -3799,7 +3815,26 @@ function buildOntology(){
              districtId:dId, centroid:c, type:w.type };
   });
 
-  ONTOLOGY = { districts, sections, roadworks: rw, builtAt: Date.now() };
+  // ── Maritime grain: AisVessel and DarkTarget stubs (CV plan §5) ──
+  // When the vision backend exists, detections POST to /detections and this
+  // block populates from live data. For now it uses the AIS feed already in
+  // memory to build AisVessel objects and leaves darkTargets empty.
+  const aisVessels = {};
+  if(typeof vesselData !== 'undefined'){
+    Object.entries(vesselData).forEach(([mmsi, v])=>{
+      aisVessels[mmsi] = {
+        mmsi, uri: ONT_NS+'AisVessel_'+mmsi,
+        name: v.name||mmsi, lat:v.lat, lng:v.lng,
+        speed:v.speed, heading:v.heading, type:v.type,
+        lastSeen: v.ts, epistemicStatus:'observed',
+      };
+    });
+  }
+  // DarkTargets would be populated by the imagery reconciliation pipeline.
+  // Shape: { id, lat, lng, acquiredAt, sceneId, confidence, nearDistrictId }
+  const darkTargets = [];
+
+  ONTOLOGY = { districts, sections, roadworks: rw, aisVessels, darkTargets, builtAt: Date.now() };
 
   // ── Transit coverage per district: (metro stations + bus stops) per 1000
   // residents. Answers "is this district underserved by transit?", fuses with
@@ -3811,7 +3846,7 @@ function buildOntology(){
   Object.keys(DISTRICTS_GEO).forEach(id=>{
     const pop = totalPopByDistrict[id]||0;
     transitCoverageByDistrict[id] = pop>0 ? +((covCount[id]||0)/(pop/1000)).toFixed(2) : 0;
-    if(districts[id]){ districts[id].transitCoverage = transitCoverageByDistrict[id]; districts[id].income = incomeByDistrict[id]||0; districts[id].elderlyPct = elderlyPctByDistrict[id]||0; districts[id].youthPct = youthPctByDistrict[id]||0; }
+    if(districts[id]){ districts[id].transitCoverage = transitCoverageByDistrict[id]; districts[id].income = incomeByDistrict[id]||0; districts[id].elderlyPct = elderlyPctByDistrict[id]||0; districts[id].youthPct = youthPctByDistrict[id]||0; districts[id].cctvCount = CCTV_BY_DISTRICT[id]||0; }
   });
 
   // ── Live events → district counts (only events happening now) ──
@@ -3841,6 +3876,23 @@ const ONT_QUERIES = {
                crime:d.crime.total, density:d.demographic.populationDensity,
                congested:d.live.sectionsCongested, roadworks:d.live.roadworksActive };
     }).sort((a,b)=>b.score-a.score);
+  },
+  // Districts with high crime but low transit coverage — the structural gap
+  // question: are under-served areas bearing disproportionate crime burden?
+  highCrimeUnderServed(){
+    const ds = Object.values(ONTOLOGY.districts);
+    const maxCrime = Math.max(1, ...ds.map(d=>d.crime.total));
+    const maxTransit = Math.max(0.01, ...ds.map(d=>d.transitCoverage||0));
+    return ds.map(d=>{
+      const crimeN   = d.crime.total / maxCrime;
+      const transitN = (d.transitCoverage||0) / maxTransit;
+      // Gap score: high crime and low transit coverage is the anomaly of interest.
+      // Not a causal claim — transit density correlates with urbanisation which
+      // correlates with crime opportunity. This is a lead, not an explanation.
+      const gap = crimeN * (1 - transitN);
+      return { id:d.id, name:d.name, gap, crimeN, transitN,
+               crime:d.crime.total, transit:d.transitCoverage||0 };
+    }).sort((a,b)=>b.gap-a.gap);
   },
   // Congested sections split into "explained" (roadwork in same district) vs anomaly
   congestionExplained(){
@@ -4040,6 +4092,30 @@ registerExplainer(function eventExplainer(p){
     reasoning:`"${e.name}" (${best.ti.label}) is live now within ~500m (${e.start}${e.end!==e.start?'→'+e.end:''}${e.venue?', '+e.venue:''})${multi}. ${longRun?'Runs >2 weeks, so treated as a standing listing, weak spike cause.':'Short/festival-length run, plausible crowd driver.'} No attendance data in the feed, so intensity is inferred from event type, not measured.` };
 });
 
+// ── Explainer 5: low transit coverage as a structural crime co-factor ──
+// Fires for district-level problems. Checks whether the district is below the
+// median transit coverage and in the top half of crime. Not a causal mechanism
+// (transit density reflects urbanisation, which independently drives crime
+// opportunity) — but it surfaces a structural gap worth investigating.
+registerExplainer(function transitExplainer(p){
+  if(p.kind !== 'district') return null;
+  const d = p.ref;
+  const transit = d.transitCoverage || 0;
+  const allTransit = Object.values(ONTOLOGY.districts).map(x=>x.transitCoverage||0).sort((a,b)=>a-b);
+  const median = allTransit[Math.floor(allTransit.length/2)] || 1;
+  if(transit >= median) return null; // only flag below-median transit districts
+  const allCrime = Object.values(ONTOLOGY.districts).map(x=>x.crime.total).sort((a,b)=>a-b);
+  const crimeMedian = allCrime[Math.floor(allCrime.length/2)] || 1;
+  if(d.crime.total < crimeMedian) return null; // only flag above-median crime districts
+  const deficit = (median - transit) / (median || 1);
+  const weight = Math.min(0.30, deficit * 0.5);
+  return {
+    label: `Low transit coverage (${transit.toFixed(2)} stops/1k pop vs median ${median.toFixed(2)})`,
+    weight, kind: 'structural',
+    reasoning: `${d.name} has ${transit.toFixed(2)} transit stops per 1,000 residents, below the district median of ${median.toFixed(2)}. Combined with above-median crime (${d.crime.total.toLocaleString()} incidents), this may reflect reduced informal surveillance and fewer legitimate activity nodes that transit hubs provide. This is a structural co-factor, not a direct cause — the direction of effect is contested in the literature (transit can suppress or concentrate crime depending on context).`,
+  };
+});
+
 // ── Data freshness: refresh daily-updated feeds on a cadence so a long-open
 // session never shows stale roadworks/events. Live feeds (traffic/transit) have
 // their own fast intervals. Annual data (crime/population) needs no refresh. ──
@@ -4085,6 +4161,8 @@ const FUSION_DOMAINS = {
                 perDistrict:(d)=> d.elderlyPct||0 },
   youth:      { label:'Youth % (0-17)', grain:'district', color:'#ffb74d',
                 perDistrict:(d)=> d.youthPct||0 },
+  cctv:       { label:'CCTV Density',  grain:'district', color:'#ff3c5f',
+                perDistrict:(d)=> d.cctvCount||CCTV_BY_DISTRICT[d.id]||0 },
 };
 
 // Pearson correlation with honest small-n caveat
@@ -4339,14 +4417,20 @@ function renderFusion(){
   // pairwise correlations with honest labels
   html += `<div style="font-family:var(--sans);font-weight:600;font-size:11px;color:var(--text2);letter-spacing:.04em;text-transform:uppercase;margin-bottom:8px">Computed cross-reference</div>`;
   fusion.pairs.forEach(p=>{
-    const col = Math.abs(p.r)>=0.5 ? (p.r>0?'#e0663a':'#5a9bd4') : 'var(--muted2)';
-    html += `<div style="border:1px solid var(--border2);padding:11px 13px;margin-bottom:8px;background:var(--surface)">
+    const ci = pearsonCI(p.r, p.n);
+    const crossesZero = ci.lo <= 0 && ci.hi >= 0;
+    const col = crossesZero ? 'var(--muted2)' : Math.abs(p.r)>=0.5 ? (p.r>0?'#e0663a':'#5a9bd4') : '#7090a8';
+    const ciStr = `95% CI [${ci.lo>=0?'+':''}${ci.lo.toFixed(2)}, ${ci.hi>=0?'+':''}${ci.hi.toFixed(2)}]`;
+    html += `<div style="border:1px solid var(--border2);padding:11px 13px;margin-bottom:8px;background:var(--surface);${crossesZero?'opacity:.6':''}">
       <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px">
         <span style="font-family:var(--sans);font-size:13px;font-weight:500;color:var(--text)">${p.a.label} × ${p.b.label}</span>
-        <span style="font-family:var(--mono);font-size:16px;font-weight:500;color:${col}">${p.r>=0?'+':''}${p.r.toFixed(2)}</span>
+        <div style="text-align:right">
+          <span style="font-family:var(--mono);font-size:16px;font-weight:500;color:${col}">${p.r>=0?'+':''}${p.r.toFixed(2)}</span>
+          <div style="font-family:var(--mono);font-size:10px;color:var(--muted2)">${ciStr} · n=${p.n}</div>
+        </div>
       </div>
-      <div style="font-family:var(--mono);font-size:11px;color:${col};text-transform:uppercase;letter-spacing:.1em">${p.strength} ${p.dir}</div>
-      <div style="font-family:var(--mono);font-size:11px;color:var(--muted2);margin-top:3px">${p.caveat}${fusion.bridged?' · cross-grain: correlation of aggregates, not point-level':''}</div>
+      <div style="font-family:var(--mono);font-size:11px;color:${col};text-transform:uppercase;letter-spacing:.1em">${crossesZero?'not significant':p.strength+' '+p.dir}</div>
+      <div style="font-family:var(--mono);font-size:11px;color:var(--muted2);margin-top:3px">${p.caveat}${fusion.bridged?' · cross-grain: correlation of aggregates, not point-level':''}${crossesZero?' · CI crosses zero, finding is not robust at n='+p.n:''}</div>
     </div>`;
   });
 
@@ -4765,6 +4849,9 @@ function getCurrentRisk(districtId, crimeType) {
   const month = now.getMonth();
 
   const base = (crimeData[districtId] || FALLBACK_CRIME[districtId] || {})[crimeType] || 0;
+  // base is a full-year total; divide by 12 to get a monthly baseline that the
+  // temporal multipliers scale. Output is a relative index, not a predicted
+  // incident count — getDistrictRiskScore normalises to cityMax (0–100).
   const annual = base / 12;
 
   const hMul = (HOURLY_MULTIPLIERS[crimeType] || [])[Math.min(hour % 24, 23)] || 1;
@@ -4914,15 +5001,8 @@ function buildRiskList() {
     }).join('');
 }
 
-function pearsonCorrelation(xs, ys) {
-  const n = xs.length;
-  if(n < 3) return 0;
-  const mx = xs.reduce((a,b)=>a+b,0)/n;
-  const my = ys.reduce((a,b)=>a+b,0)/n;
-  const num = xs.reduce((s,x,i)=>s+(x-mx)*(ys[i]-my),0);
-  const den = Math.sqrt(xs.reduce((s,x)=>s+(x-mx)**2,0)*ys.reduce((s,y)=>s+(y-my)**2,0));
-  return den===0 ? 0 : num/den;
-}
+// Thin wrapper — delegates to the fusion-panel pearson() for a single r value.
+function pearsonCorrelation(xs, ys) { return pearson(xs, ys).r || 0; }
 
 function pearsonCI(r, n, z = 1.959963985) {
   if (n < 4) return { lo: -1, hi: 1 };
@@ -5110,6 +5190,7 @@ function buildAnalysisPanel() {
         // ── LIVE CROSS-DOMAIN INTELLIGENCE (dual-grain ontology) ──
         const pressure = ONT_QUERIES.districtPressure();
         const ce = ONT_QUERIES.congestionExplained();
+        const underServed = ONT_QUERIES.highCrimeUnderServed();
         const anySections = Object.keys(ONTOLOGY.sections||{}).length>0;
         const anyRoadworks = (ONTOLOGY.roadworks||[]).length>0;
         const bar = (v,color)=>`<div style="height:4px;background:rgba(255,255,255,.06);border-radius:2px;overflow:hidden"><div style="height:100%;width:${Math.round(v*100)}%;background:${color}"></div></div>`;
@@ -5131,6 +5212,19 @@ function buildAnalysisPanel() {
               </div>
             </div>`).join('')}
           </div>
+
+          <div style="font-family:var(--sans);font-size:11px;font-weight:600;color:var(--text2);letter-spacing:.03em;text-transform:uppercase;margin-bottom:8px">Transit gap · high crime, low transit coverage</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px 20px;margin-bottom:16px">
+            ${underServed.slice(0,6).map((d,i)=>`<div style="display:flex;align-items:center;gap:8px">
+              <div style="font-family:var(--mono);font-size:11px;color:${i<2?'#ff5252':'#7090a8'};width:18px;text-align:right">${i+1}</div>
+              <div style="flex:1;min-width:0">
+                <div style="display:flex;justify-content:space-between;font-family:var(--mono);font-size:11px;color:#c0d4e8"><span>${d.name}</span><span style="color:#7090a8">${(d.gap*100).toFixed(0)}</span></div>
+                ${bar(d.gap,'#ff5252')}
+                <div style="font-family:var(--mono);font-size:11px;color:var(--muted2);margin-top:2px">${d.crime.toLocaleString()} crime · ${d.transit.toFixed(2)} stops/1k pop</div>
+              </div>
+            </div>`).join('')}
+          </div>
+          <div style="font-family:var(--mono);font-size:11px;color:var(--muted2);margin-bottom:14px;line-height:1.5">Gap score = crime rank × (1 − transit coverage rank). Not causal — transit density correlates with urbanisation which independently correlates with crime opportunity. Treat as a lead for further investigation, not an explanation.</div>
 
           ${anySections ? `<div style="font-family:var(--sans);font-weight:600;font-size:10px;color:var(--muted);letter-spacing:.04em;text-transform:uppercase;margin-bottom:8px">Congestion Attribution, is the jam explained?</div>
           <div style="display:flex;gap:20px;flex-wrap:wrap">
