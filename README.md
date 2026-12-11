@@ -45,7 +45,7 @@ as such in the interface rather than being reported as headline numbers. The
 twelve-month window is fixed and the analysis has not been repeated across
 independent windows.
 
-The pipeline is in `compute_roadwork_evidence.py`. It runs against live public
+The pipeline is in `pipeline/compute_roadwork_evidence.py`. It runs against live public
 endpoints and writes `roadwork_evidence.json`. Re-run it and you should reproduce
 these numbers.
 
@@ -75,11 +75,19 @@ district-level statistic without pretending they were measured the same way.
 Any correlation whose interval crosses zero is visually demoted and labelled as not
 significant. With n=10 districts, most of them are. This is stated rather than hidden.
 
-The one association that survives with reasonable strength is crime against income at
-r = -0.51: lower-income districts see more recorded crime. Income is a stronger single
-correlate than population density, which is a real finding, but income and density are
-themselves correlated and ten districts cannot support the multivariate analysis that
-would separate them.
+No association survives. Recorded crime against income is r = -0.25 (95% interval -0.76
+to 0.45) and against population density r = +0.53 (-0.16 to 0.87). Both intervals cross
+zero, income and density are themselves correlated, and ten districts cannot support the
+multivariate analysis that would separate them.
+
+**Correction, 11 December 2026.** An earlier version of this page reported crime against
+income at r = -0.51 and called income the stronger correlate. That number was computed
+while the crime feed was failing. The query asked the Mossos dataset for a column that
+does not exist (`total_coneguts`; the column is `coneguts`), so the page silently used
+built-in approximate district totals, about a third the size of the real ones. With the
+real 2024 Mossos figures the association with income is weaker and density becomes the
+stronger correlate. The query is fixed, and the built-in figures are now a saved copy of
+the real 2024 data.
 
 **Change Profile.** Fuses satellite imagery with multi-year income records per
 neighbourhood. For each area it shows the true-colour satellite composite before and

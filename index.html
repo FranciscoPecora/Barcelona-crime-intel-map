@@ -356,13 +356,15 @@
 </div>
 
 <style>
-#landingOverlay *{margin:0;padding:0;box-sizing:border-box}
+:where(#landingOverlay) *{margin:0;padding:0;box-sizing:border-box}
 #landingOverlay{font-family:'Inter',sans-serif;-webkit-font-smoothing:antialiased}
 #landingOverlay::after{content:'';position:absolute;inset:0;pointer-events:none;z-index:10;
   background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(255,255,255,.01) 2px,rgba(255,255,255,.01) 4px)}
 .cursor{position:fixed;width:6px;height:6px;background:#fff;border-radius:50%;
   pointer-events:none;z-index:9999;transform:translate(-50%,-50%);
-  transition:transform .1s,width .2s,height .2s,background .2s;mix-blend-mode:difference}
+  transition:transform .1s,width .2s,height .2s,background .2s,opacity .2s;mix-blend-mode:difference;opacity:0}
+.cursor.on{opacity:1}
+@media (pointer:coarse){.cursor,.cursor-ring{display:none}}
 .cursor-ring{position:fixed;width:32px;height:32px;border:1px solid rgba(255,255,255,.25);
   border-radius:50%;pointer-events:none;z-index:9998;
   transform:translate(-50%,-50%);transition:all .12s ease}
@@ -404,6 +406,17 @@ canvas#eyeCanvas{position:absolute;inset:0;width:100%;height:100%}
   box-shadow:0 0 24px rgba(217,144,47,.15)}
 .arrow{transition:transform .25s;font-size:14px}
 .enter-btn:hover .arrow{transform:translateX(4px)}
+.classify,.timestamp{white-space:nowrap}
+/* Short screens (a phone held sideways, a low window): everything is drawn smaller and the
+   corner labels step aside, so the eye, the title and the button all fit without overlapping. */
+@media (max-height:560px){
+  #landingOverlay .stage{gap:18px}
+  #landingOverlay .eye-container{width:230px;height:100px}
+  #landingOverlay .eye-container::before{width:200px;height:116px}
+  #landingOverlay .classify,#landingOverlay .timestamp,#landingOverlay .bracket{display:none}
+  #landingOverlay .wordmark h1{font-size:26px}
+  #landingOverlay .enter-btn{padding:11px 36px}
+}
 #landingOverlay.fade-out{animation:fadeOut .65s ease forwards;pointer-events:none}
 @keyframes fadeOut{to{opacity:0;transform:scale(1.025)}}
 </style>
@@ -622,17 +635,22 @@ async function loadDistrictGeoJSON() {
 }
 
 
+// Shown while the live Mossos feed loads, and kept if it cannot be reached.
+// A saved copy of the real figures: known offences per district in 2024, from the same
+// Mossos d'Esquadra dataset (qnyt-emjc) and the same grouping the live query uses,
+// taken on 11 December 2026. 'total' counts every offence type; the six named groups
+// are a part of it.
 const FALLBACK_CRIME = {
-  '1':{total:15700,theft:9800,assault:1800,robbery:2200,vandalism:900,drugs:1400,fraud:600,year:2023,source:'fallback'},
-  '2':{total:11780,theft:7200,assault:1100,robbery:980, vandalism:720,drugs:680, fraud:1100,year:2023,source:'fallback'},
-  '3':{total:6640, theft:3800,assault:780, robbery:560, vandalism:620,drugs:540, fraud:340,year:2023,source:'fallback'},
-  '4':{total:2100, theft:1200,assault:190, robbery:130, vandalism:180,drugs:120, fraud:280,year:2023,source:'fallback'},
-  '5':{total:2690, theft:1600,assault:220, robbery:160, vandalism:210,drugs:110, fraud:390,year:2023,source:'fallback'},
-  '6':{total:4380, theft:2600,assault:420, robbery:280, vandalism:480,drugs:310, fraud:290,year:2023,source:'fallback'},
-  '7':{total:3260, theft:1900,assault:360, robbery:220, vandalism:340,drugs:260, fraud:180,year:2023,source:'fallback'},
-  '8':{total:4980, theft:2800,assault:640, robbery:410, vandalism:580,drugs:490, fraud:160,year:2023,source:'fallback'},
-  '9':{total:3990, theft:2200,assault:480, robbery:310, vandalism:440,drugs:360, fraud:200,year:2023,source:'fallback'},
-  '10':{total:6810,theft:4100,assault:720, robbery:520, vandalism:560,drugs:430, fraud:480,year:2023,source:'fallback'},
+  '1':{total:43015,theft:26187,assault:1644,robbery:6334,vandalism:1539,drugs:726,fraud:1313,year:2024,source:'fallback'},
+  '2':{total:43223,theft:27323,assault:1578,robbery:5599,vandalism:1830,drugs:357,fraud:2847,year:2024,source:'fallback'},
+  '3':{total:20021,theft:9921,assault:1128,robbery:3372,vandalism:1179,drugs:239,fraud:1760,year:2024,source:'fallback'},
+  '4':{total:6823,theft:3361,assault:314,robbery:1127,vandalism:486,drugs:56,fraud:620,year:2024,source:'fallback'},
+  '5':{total:8145,theft:3413,assault:392,robbery:1707,vandalism:770,drugs:35,fraud:1008,year:2024,source:'fallback'},
+  '6':{total:6800,theft:3193,assault:385,robbery:1233,vandalism:638,drugs:35,fraud:599,year:2024,source:'fallback'},
+  '7':{total:7982,theft:2770,assault:618,robbery:1605,vandalism:843,drugs:65,fraud:713,year:2024,source:'fallback'},
+  '8':{total:9117,theft:3240,assault:783,robbery:1452,vandalism:859,drugs:89,fraud:732,year:2024,source:'fallback'},
+  '9':{total:10524,theft:5051,assault:678,robbery:1763,vandalism:841,drugs:71,fraud:747,year:2024,source:'fallback'},
+  '10':{total:22731,theft:11296,assault:1125,robbery:4174,vandalism:1623,drugs:223,fraud:1394,year:2024,source:'fallback'},
 };
 
 const CRIME_TYPES = [
@@ -692,18 +710,40 @@ async function loadAge(){
     res.sort((a,b)=> new Date(b.last_modified||b.created||0)-new Date(a.last_modified||a.created||0));
     const url = res[0] && res[0].url;
     if(!url) throw new Error('no CSV resource');
-    const text = await resilientFetch('age', `${WORKER_URL}?url=${encodeURIComponent(url)}`, {parse:'text', timeout:20000});
-    const lines = text.split(/\r?\n/).filter(l=>l.trim());
-    const h = lines[0].split(',');
-    const dIdx=h.findIndex(x=>/Codi_Districte/i.test(x)), vIdx=h.findIndex(x=>/^Valor$/i.test(x)), aIdx=h.findIndex(x=>/EDAT_1/i.test(x));
     const tot={}, eld={}, yth={};
-    for(let i=1;i<lines.length;i++){
-      const c=lines[i].split(',');
-      const d=String(parseInt(c[dIdx],10)), v=parseInt(c[vIdx],10), age=parseInt(c[aIdx],10);
-      if(!d||d==='NaN'||!isFinite(v)||!isFinite(age)) continue;
-      tot[d]=(tot[d]||0)+v;
-      if(age>=65) eld[d]=(eld[d]||0)+v;
-      if(age<=17) yth[d]=(yth[d]||0)+v;
+    try{
+      // The city's file downloads answer HTTP 403 to requests that arrive through a proxy,
+      // but its data API answers. So the API adds up the people per district itself and
+      // sends back ten rows. "Valor" is text and holds ".." where a count is withheld.
+      const whole = `"Valor" ~ '^[0-9]+$'`;
+      const rows = await ckanSql('age',
+        `SELECT "Codi_Districte" AS d, ` +
+        `SUM(CASE WHEN ${whole} THEN CAST("Valor" AS INTEGER) ELSE 0 END) AS total, ` +
+        `SUM(CASE WHEN ${whole} AND "EDAT_1" >= 65 THEN CAST("Valor" AS INTEGER) ELSE 0 END) AS eld, ` +
+        `SUM(CASE WHEN ${whole} AND "EDAT_1" <= 17 THEN CAST("Valor" AS INTEGER) ELSE 0 END) AS yth ` +
+        `FROM "${res[0].id}" GROUP BY "Codi_Districte"`, 20000);
+      rows.forEach(r=>{
+        const d=String(parseInt(r.d,10)), t=parseInt(r.total,10);
+        if(!d||d==='NaN'||!isFinite(t)||t<=0) return;
+        tot[d]=t; eld[d]=parseInt(r.eld,10)||0; yth[d]=parseInt(r.yth,10)||0;
+      });
+      if(Object.keys(tot).length<8) throw new Error('only '+Object.keys(tot).length+' districts');
+    }catch(apiErr){
+      // Second attempt: the file itself, as before.
+      console.warn('Age via data API failed, trying the file:', apiErr.message);
+      for(const k of Object.keys(tot)){ delete tot[k]; delete eld[k]; delete yth[k]; }
+      const text = await resilientFetch('age', `${WORKER_URL}?url=${encodeURIComponent(url)}`, {parse:'text', timeout:20000});
+      const lines = text.split(/\r?\n/).filter(l=>l.trim());
+      const h = lines[0].split(',');
+      const dIdx=h.findIndex(x=>/Codi_Districte/i.test(x)), vIdx=h.findIndex(x=>/^Valor$/i.test(x)), aIdx=h.findIndex(x=>/EDAT_1/i.test(x));
+      for(let i=1;i<lines.length;i++){
+        const c=lines[i].split(',');
+        const d=String(parseInt(c[dIdx],10)), v=parseInt(c[vIdx],10), age=parseInt(c[aIdx],10);
+        if(!d||d==='NaN'||!isFinite(v)||!isFinite(age)) continue;
+        tot[d]=(tot[d]||0)+v;
+        if(age>=65) eld[d]=(eld[d]||0)+v;
+        if(age<=17) yth[d]=(yth[d]||0)+v;
+      }
     }
     elderlyPctByDistrict={}; youthPctByDistrict={};
     Object.keys(tot).forEach(d=>{
@@ -714,26 +754,48 @@ async function loadAge(){
     console.log('Loaded age: elderly%',elderlyPctByDistrict,'youth%',youthPctByDistrict);
   }catch(e){ console.warn('Age load failed:', e.message); ageLoaded=true; }
 }
-const INCOME_URL='https://opendata-ajuntament.barcelona.cat/data/dataset/a4cc0919-0dc2-4b09-853b-897c10d08434/resource/e6cabd96-68d6-451b-bc9f-c2a381d733e6/download';
+const INCOME_RESOURCE='e6cabd96-68d6-451b-bc9f-c2a381d733e6';
+const INCOME_URL='https://opendata-ajuntament.barcelona.cat/data/dataset/a4cc0919-0dc2-4b09-853b-897c10d08434/resource/'+INCOME_RESOURCE+'/download';
+
+// Runs one read-only query on the city's data API (CKAN datastore) and returns its rows.
+async function ckanSql(feedId, sql, timeout=15000){
+  const url = `${CKAN_BASE}/datastore_search_sql?sql=${encodeURIComponent(sql)}`;
+  const data = await resilientFetch(feedId, `${WORKER_URL}?url=${encodeURIComponent(url)}`, {parse:'json', timeout});
+  if(!data || !data.success || !data.result || !Array.isArray(data.result.records)) throw new Error('data API returned no rows');
+  return data.result.records;
+}
 
 async function loadIncome(){
   if(incomeLoaded) return;
   try{
-    const text = await resilientFetch('income', `${WORKER_URL}?url=${encodeURIComponent(INCOME_URL)}`, {parse:'text', timeout:15000});
-    const lines = text.split(/\r?\n/).filter(l=>l.trim());
-    const header = lines[0].split(',');
-    const dIdx = header.findIndex(h=>/Codi_Districte/i.test(h));
-    const vIdx = header.findIndex(h=>/Import_Renda/i.test(h));
-    const sum={}, cnt={};
-    for(let i=1;i<lines.length;i++){
-      const c=lines[i].split(',');
-      const d=String(parseInt(c[dIdx],10));
-      const v=parseFloat(c[vIdx]);
-      if(!d||d==='NaN'||!isFinite(v)) continue;
-      sum[d]=(sum[d]||0)+v; cnt[d]=(cnt[d]||0)+1;
+    const avg={};
+    try{
+      // District average of the census-section incomes, worked out by the data API
+      // (the file download answers HTTP 403 through a proxy). Same figure as averaging the file's rows.
+      const rows = await ckanSql('income',
+        `SELECT "Codi_Districte" AS d, AVG("Import_Renda_Bruta_€") AS v FROM "${INCOME_RESOURCE}" GROUP BY "Codi_Districte"`);
+      rows.forEach(r=>{ const d=String(parseInt(r.d,10)), v=parseFloat(r.v); if(d&&d!=='NaN'&&isFinite(v)) avg[d]=Math.round(v); });
+      if(Object.keys(avg).length<8) throw new Error('only '+Object.keys(avg).length+' districts');
+    }catch(apiErr){
+      // Second attempt: the file itself, as before.
+      console.warn('Income via data API failed, trying the file:', apiErr.message);
+      for(const k of Object.keys(avg)) delete avg[k];
+      const text = await resilientFetch('income', `${WORKER_URL}?url=${encodeURIComponent(INCOME_URL)}`, {parse:'text', timeout:15000});
+      const lines = text.split(/\r?\n/).filter(l=>l.trim());
+      const header = lines[0].split(',');
+      const dIdx = header.findIndex(h=>/Codi_Districte/i.test(h));
+      const vIdx = header.findIndex(h=>/Import_Renda/i.test(h));
+      const sum={}, cnt={};
+      for(let i=1;i<lines.length;i++){
+        const c=lines[i].split(',');
+        const d=String(parseInt(c[dIdx],10));
+        const v=parseFloat(c[vIdx]);
+        if(!d||d==='NaN'||!isFinite(v)) continue;
+        sum[d]=(sum[d]||0)+v; cnt[d]=(cnt[d]||0)+1;
+      }
+      Object.keys(sum).forEach(d=>{ avg[d]=Math.round(sum[d]/cnt[d]); });
     }
-    incomeByDistrict={};
-    Object.keys(sum).forEach(d=>{ incomeByDistrict[d]=Math.round(sum[d]/cnt[d]); });
+    incomeByDistrict=avg;
     incomeLoaded=true;
     console.log('Loaded income per district (€):', incomeByDistrict);
   }catch(e){ console.warn('Income load failed:', e.message); incomeLoaded=true; }
@@ -800,14 +862,14 @@ async function loadCrimeData() {
   setStatus('connecting');
   crimeData   = structuredClone(FALLBACK_CRIME);
   dataSource  = 'fallback';
-  lastUpdated = new Date('2024-02-14');
+  lastUpdated = new Date('2026-12-11'); // the day the saved copy was taken
   dataLoaded.crime = true;
   hideLoading();
   refreshAll();
 
   try {
     const soql =
-      `?$select=rea_b_sica_policial_abp,tipus_de_fet,sum(total_coneguts) AS total` +
+      `?$select=rea_b_sica_policial_abp,tipus_de_fet,sum(coneguts) AS total` +
       `&$where=any='2024'` +
       `&$group=rea_b_sica_policial_abp,tipus_de_fet` +
       `&$limit=5000`;
@@ -843,7 +905,7 @@ async function loadCrimeData() {
   } catch(err) {
     console.warn('Mossos API unavailable, using fallback:', err.message);
     setStatus('offline');
-    showError("Mossos d'Esquadra · Official figures · Falls back to verified baseline");
+    showError("Mossos d'Esquadra · live feed unreachable · showing the saved copy of the 2024 figures");
   }
 }
 
@@ -1497,7 +1559,7 @@ const MAP_CFGS = {
 function buildSidebar() {
   const cfg=MAP_CFGS[currentMap];
   const srcColor = dataSource==='api'?'var(--green)':dataSource==='fallback'?'var(--amber)':'var(--muted)';
-  const srcLabel = dataSource==='api'?'Live · Generalitat API':dataSource==='fallback'?'Verified · Mossos 2023':'Loading...';
+  const srcLabel = dataSource==='api'?'Live · Generalitat API':dataSource==='fallback'?'Saved copy · Mossos 2024':'Loading...';
   const dateStr  = lastUpdated ? lastUpdated.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}) : ', ';
   document.getElementById('sidebar').innerHTML=`
     <div class="sb-header">
@@ -1621,7 +1683,7 @@ function buildHUD() {
         <div class="hud-sub">Across active categories</div>
         <hr class="hud-div">
         <div class="hud-row"><span>Highest risk</span><span style="color:var(--red)">${DISTRICTS_GEO[worst]?.name.split('–')[0]}</span></div>
-        <div class="hud-row"><span>Source</span><span style="color:${dataSource==='api'?'var(--green)':'var(--amber)'}">${dataSource==='api'?'Live API':'Verified'}</span></div>
+        <div class="hud-row"><span>Source</span><span style="color:${dataSource==='api'?'var(--green)':'var(--amber)'}">${dataSource==='api'?'Live API':'Saved copy'}</span></div>
       </div>`;
   } else if(currentMap==='sigint'){
     const avg=Object.values(SIGINT_COVERAGE).reduce((a,b)=>a+b,0)/10;
@@ -4281,11 +4343,11 @@ function renderChangeProfile(){
       ${(pb.image_path&&pa.image_path)?`
       <div style="display:flex;gap:6px;margin-bottom:10px">
         <div style="flex:1">
-          <img src="${pb.image_path}" style="width:100%;border:1px solid var(--border2);display:block" loading="lazy" onerror="this.style.opacity=.2">
+          <img src="${profileImageSrc(pb.image_path)}" alt="Satellite view of ${p.area&&p.area.name?p.area.name:'the area'}, ${pb.timepoint||'before'}" style="width:100%;border:1px solid var(--border2);display:block" loading="lazy" onerror="profileImageMissing(this)">
           <div style="font-family:var(--mono);font-size:10px;color:var(--muted2);margin-top:2px">SATELLITE ${(pb).timepoint||''} · before</div>
         </div>
         <div style="flex:1">
-          <img src="${pa.image_path}" style="width:100%;border:1px solid var(--border2);display:block" loading="lazy" onerror="this.style.opacity=.2">
+          <img src="${profileImageSrc(pa.image_path)}" alt="Satellite view of ${p.area&&p.area.name?p.area.name:'the area'}, ${pa.timepoint||'after'}" style="width:100%;border:1px solid var(--border2);display:block" loading="lazy" onerror="profileImageMissing(this)">
           <div style="font-family:var(--mono);font-size:10px;color:var(--muted2);margin-top:2px">SATELLITE ${(pa).timepoint||''} · after</div>
         </div>
       </div>`:''}
@@ -4311,6 +4373,21 @@ function renderChangeProfile(){
     `<div style="font-family:var(--sans);font-size:12px;color:var(--muted2);line-height:1.6;margin-top:4px">Physical observation: ESA Copernicus Sentinel-2. Income: Ajuntament de Barcelona (Atles de Renda). Reproducible from public data. Income is area-average and cannot by itself distinguish rising resident income from population replacement.</div>`;
 }
 
+
+// Change Profile images are published in the site's own profiles/ folder. Only the file name
+// is taken from the data file, so a path from the machine that made the images cannot leak in.
+function profileImageSrc(path){
+  const name = String(path||'').split(/[\\/]/).pop();
+  return name ? 'profiles/'+encodeURIComponent(name) : '';
+}
+// A missing image is replaced by a plain note instead of the browser's broken-image icon.
+function profileImageMissing(img){
+  const note = document.createElement('div');
+  note.textContent = 'Satellite image not published yet';
+  note.style.cssText = 'aspect-ratio:4/3;display:flex;align-items:center;justify-content:center;text-align:center;padding:8px;'
+    + 'border:1px dashed var(--border2);font-family:var(--mono);font-size:10px;letter-spacing:.04em;color:var(--muted2)';
+  img.replaceWith(note);
+}
 
 function renderFusion(){
   const panel = document.getElementById('fusionPanel');
@@ -5101,7 +5178,7 @@ function buildAnalysisPanel() {
           <div>n = <span style="font-family:var(--mono);color:var(--text)">${districts.length}</span> observations</div>
           <div>Method: Pearson correlation</div>
           <div style="color:${dataSource==='live'?'var(--green)':dataSource==='mixed'?'var(--amber)':'var(--muted2)'}">
-            ${dataSource==='live'?'● Live data · '+dataYear:dataSource==='mixed'?'◐ Mixed · live crime / baseline pop':'○ Verified baseline · 2023'}
+            ${dataSource==='live'?'● Live data · '+dataYear:dataSource==='mixed'?'◐ Mixed · live crime / baseline pop':'○ Saved copy · Mossos 2024'}
           </div>
         </div>
       </div>
@@ -5265,7 +5342,7 @@ setTimeout(()=>logActivity('System initialized · Providence v1.0','#d9902f'), 5
   const cursor=document.getElementById('cursor');
   const cursorRing=document.getElementById('cursorRing');
   let mx=window.innerWidth/2,my=window.innerHeight/2,rx=mx,ry=my;
-  document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;cursor.style.left=mx+'px';cursor.style.top=my+'px';});
+  document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;cursor.style.left=mx+'px';cursor.style.top=my+'px';cursor.classList.add('on');});
   (function animRing(){if(!landingActive) return; rx+=(mx-rx)*.12;ry+=(my-ry)*.12;cursorRing.style.left=rx+'px';cursorRing.style.top=ry+'px';requestAnimationFrame(animRing);})();
 
   const canvas=document.getElementById('eyeCanvas');
