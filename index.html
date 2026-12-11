@@ -98,6 +98,26 @@
   .sys-clock .clock-val{font-family:var(--mono);font-size:11px;color:var(--text2);letter-spacing:.08em}
   @keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
 
+  /* Laptop widths: the header tightens step by step so that all nine tabs stay in view.
+     (Before, anything narrower than 1680 px hid the last tabs, with nothing to show they were there.) */
+  @media (max-width:1679px){
+    .logo-block{width:168px;padding:0 12px}
+    .nav-tab{padding:0 10px}
+    .feed-status{min-width:56px;padding:0 8px}
+    .sys-clock{padding:0 10px}
+  }
+  @media (max-width:1420px){
+    .feed-status.feed-minor{display:none}
+  }
+  @media (max-width:1300px){
+    .nav-tab{padding:0 8px}
+    .logo-sub{display:none}
+  }
+  /* Narrower still, the tabs scroll sideways: the edge fades where more tabs are waiting. */
+  nav.more-right{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 56px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 56px),transparent)}
+  nav.more-left{-webkit-mask-image:linear-gradient(to left,#000 calc(100% - 56px),transparent);mask-image:linear-gradient(to left,#000 calc(100% - 56px),transparent)}
+  nav.more-left.more-right{-webkit-mask-image:linear-gradient(to right,transparent,#000 56px,#000 calc(100% - 56px),transparent);mask-image:linear-gradient(to right,transparent,#000 56px,#000 calc(100% - 56px),transparent)}
+
   .app{display:flex;height:100vh;padding-top:44px}
   .sidebar{
     width:210px;flex-shrink:0;background:var(--surface);
@@ -450,11 +470,11 @@ canvas#eyeCanvas{position:absolute;inset:0;width:100%;height:100%}
       <div class="feed-label">ADS-B</div>
       <div class="feed-val offline" id="adsbFeedStatus">, </div>
     </div>
-    <div class="feed-status">
+    <div class="feed-status feed-minor">
       <div class="feed-label">Rail</div>
       <div class="feed-val offline" id="railFeedStatus">, </div>
     </div>
-    <div class="feed-status">
+    <div class="feed-status feed-minor">
       <div class="feed-label">Padró</div>
       <div class="feed-val offline" id="popFeedStatus">, </div>
     </div>
@@ -5407,6 +5427,20 @@ setTimeout(()=>logActivity('System initialized · Providence v1.0','#d9902f'), 5
     overlay.classList.add('fade-out');
     setTimeout(()=>{overlay.style.display='none';},650);
   });
+})();
+</script>
+<script>
+// Fade the edge of the tab bar wherever more tabs are waiting off-screen.
+(function(){
+  const nav=document.getElementById('mainNav');
+  if(!nav) return;
+  function cue(){
+    nav.classList.toggle('more-right', nav.scrollWidth-nav.clientWidth-nav.scrollLeft>4);
+    nav.classList.toggle('more-left', nav.scrollLeft>4);
+  }
+  nav.addEventListener('scroll',cue,{passive:true});
+  window.addEventListener('resize',cue);
+  cue();
 })();
 </script>
 </body>
