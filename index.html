@@ -344,6 +344,27 @@
   .pop-div{border:none;border-top:1px solid var(--border);margin:7px 0}
   .pop-total{display:flex;justify-content:space-between;font-family:var(--mono);font-size:11px}
   .pop-src{font-family:var(--mono);font-size:10px;color:var(--muted);margin-top:6px;letter-spacing:.08em;text-transform:uppercase}
+
+  /* Phones and narrow tablets: the header becomes two rows (name and Sources above, the tabs on a row of their own),
+     the layer list sits above the map instead of beside it, and the side panels take the full width.
+     Before, a phone showed no tabs at all and a map 180 px wide. */
+  @media (max-width:760px){
+    header{height:auto;flex-wrap:wrap}
+    .logo-block{width:auto;flex:1;height:40px;border-right:0}
+    .header-right{height:40px;border-left:0}
+    .header-right .feed-status:not(:last-child),.sys-clock{display:none}
+    .header-right .feed-status:last-child{border-right:0}
+    nav{order:3;flex:0 0 100%;height:40px;border-top:1px solid var(--border2)}
+    .nav-tab{padding:0 12px}
+    .app{padding-top:81px;flex-direction:column;height:100vh;height:100dvh}
+    .sidebar{width:100%;max-height:36vh;border-right:0;border-bottom:1px solid var(--border2);overflow-y:auto}
+    .sb-list{flex:none;overflow:visible}
+    .main{flex:1;min-height:0}
+    #analysisPanel,#fusionPanel{width:100% !important;z-index:1100 !important}  /* above the map's zoom buttons, which they now cover */
+    .hud{top:8px;right:8px;max-width:calc(100% - 16px)}
+    .activity-feed,.coord-display,.bottom-bar{display:none}  /* cursor read-outs: nothing to hover with on a phone */
+    .legend{bottom:24px;right:8px}
+  }
 </style>
 </head>
 <body>
