@@ -135,8 +135,9 @@ by side, redevelopment at La Marina is plainly visible: a large industrial roof 
 period looks nearly identical, which is the correct result.
 
 So the platform shows the imagery and lets the reader judge, rather than reporting a
-change statistic the sensor cannot support. Pipelines for both the failed detectors
-and the working imagery tool are included.
+change statistic the sensor cannot support. The pipelines for the failed detectors
+and for the working imagery tool run locally; they are not in this repository yet
+(see "Reproducing it").
 
 ---
 
@@ -173,16 +174,21 @@ Cloudflare Worker proxy.
 ```bash
 pip3 install requests numpy pillow pyproj shapely
 
-python3 compute_roadwork_evidence.py     # 12-month traffic and road-works join
-python3 change_profile_engine.py --all   # satellite plus income per neighbourhood
-python3 oracle_beforeafter.py            # before and after composites
+python3 pipeline/compute_roadwork_evidence.py   # 12-month traffic and road-works join
+python3 change_profile_engine.py --all          # satellite plus income per neighbourhood
+python3 oracle_beforeafter.py                   # before and after composites
 ```
+
+Only the first script is in this repository today (`pipeline/`). The two Copernicus
+scripts have not been published here yet, so the satellite outputs cannot be
+recomputed from this repository alone until they are.
 
 Copernicus pipelines need `oracle_credentials.json` containing a Copernicus Data
 Space client ID and secret.
 
-Everything here derives from public data. Nothing needs to be taken on trust, because
-all of it can be recomputed.
+Everything here derives from public data, so nothing has to be taken on trust once
+every pipeline is published: today that holds for the traffic and road-works evidence
+and for every figure the page computes in the browser.
 
 ---
 
