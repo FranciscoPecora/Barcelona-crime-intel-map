@@ -14,7 +14,7 @@
       "physical": {
         "before": {
           "timepoint": 2021,
-          "image_path": "/Users/franciscopecora/Downloads/profile_1_1_2021.png",
+          "image_path": "profiles/profile_1_1_2021.png",
           "summary": {
             "source": "Sentinel-2 L2A median composite",
             "year": 2021
@@ -22,7 +22,7 @@
         },
         "after": {
           "timepoint": 2026,
-          "image_path": "/Users/franciscopecora/Downloads/profile_1_1_2026.png",
+          "image_path": "profiles/profile_1_1_2026.png",
           "summary": {
             "source": "Sentinel-2 L2A median composite",
             "year": 2026
@@ -96,7 +96,7 @@
       "physical": {
         "before": {
           "timepoint": 2021,
-          "image_path": "/Users/franciscopecora/Downloads/profile_1_2_2021.png",
+          "image_path": "profiles/profile_1_2_2021.png",
           "summary": {
             "source": "Sentinel-2 L2A median composite",
             "year": 2021
@@ -104,7 +104,7 @@
         },
         "after": {
           "timepoint": 2026,
-          "image_path": "/Users/franciscopecora/Downloads/profile_1_2_2026.png",
+          "image_path": "profiles/profile_1_2_2026.png",
           "summary": {
             "source": "Sentinel-2 L2A median composite",
             "year": 2026
@@ -178,7 +178,7 @@
       "physical": {
         "before": {
           "timepoint": 2021,
-          "image_path": "/Users/franciscopecora/Downloads/profile_1_3_2021.png",
+          "image_path": "profiles/profile_1_3_2021.png",
           "summary": {
             "source": "Sentinel-2 L2A median composite",
             "year": 2021
@@ -186,7 +186,7 @@
         },
         "after": {
           "timepoint": 2026,
-          "image_path": "/Users/franciscopecora/Downloads/profile_1_3_2026.png",
+          "image_path": "profiles/profile_1_3_2026.png",
           "summary": {
             "source": "Sentinel-2 L2A median composite",
             "year": 2026
@@ -260,7 +260,7 @@
       "physical": {
         "before": {
           "timepoint": 2021,
-          "image_path": "/Users/franciscopecora/Downloads/profile_1_4_2021.png",
+          "image_path": "profiles/profile_1_4_2021.png",
           "summary": {
             "source": "Sentinel-2 L2A median composite",
             "year": 2021
@@ -268,7 +268,7 @@
         },
         "after": {
           "timepoint": 2026,
-          "image_path": "/Users/franciscopecora/Downloads/profile_1_4_2026.png",
+          "image_path": "profiles/profile_1_4_2026.png",
           "summary": {
             "source": "Sentinel-2 L2A median composite",
             "year": 2026
@@ -342,7 +342,7 @@
       "physical": {
         "before": {
           "timepoint": 2021,
-          "image_path": "/Users/franciscopecora/Downloads/profile_2_5_2021.png",
+          "image_path": "profiles/profile_2_5_2021.png",
           "summary": {
             "source": "Sentinel-2 L2A median composite",
             "year": 2021
@@ -350,7 +350,7 @@
         },
         "after": {
           "timepoint": 2026,
-          "image_path": "/Users/franciscopecora/Downloads/profile_2_5_2026.png",
+          "image_path": "profiles/profile_2_5_2026.png",
           "summary": {
             "source": "Sentinel-2 L2A median composite",
             "year": 2026
@@ -423,7 +423,7 @@
       "physical": {
         "before": {
           "timepoint": 2021,
-          "image_path": "/Users/franciscopecora/Downloads/profile_2_6_2021.png",
+          "image_path": "profiles/profile_2_6_2021.png",
           "summary": {
             "source": "Sentinel-2 L2A median composite",
             "year": 2021
@@ -431,7 +431,7 @@
         },
         "after": {
           "timepoint": 2026,
-          "image_path": "/Users/franciscopecora/Downloads/profile_2_6_2026.png",
+          "image_path": "profiles/profile_2_6_2026.png",
           "summary": {
             "source": "Sentinel-2 L2A median composite",
             "year": 2026
@@ -504,7 +504,7 @@
       "physical": {
         "before": {
           "timepoint": 2021,
-          "image_path": "/Users/franciscopecora/Downloads/profile_2_7_2021.png",
+          "image_path": "profiles/profile_2_7_2021.png",
           "summary": {
             "source": "Sentinel-2 L2A median composite",
             "year": 2021
@@ -512,7 +512,7 @@
         },
         "after": {
           "timepoint": 2026,
-          "image_path": "/Users/franciscopecora/Downloads/profile_2_7_2026.png",
+          "image_path": "profiles/profile_2_7_2026.png",
           "summary": {
             "source": "Sentinel-2 L2A median composite",
             "year": 2026
@@ -586,7 +586,7 @@
       "physical": {
         "before": {
           "timepoint": 2021,
-          "image_path": "/Users/franciscopecora/Downloads/profile_2_8_2021.png",
+          "image_path": "profiles/profile_2_8_2021.png",
           "summary": {
             "source": "Sentinel-2 L2A median composite",
             "year": 2021
@@ -594,7 +594,7 @@
         },
         "after": {
           "timepoint": 2026,
-          "image_path": "/Users/franciscopecora/Downloads/profile_2_8_2026.png",
+          "image_path": "profiles/profile_2_8_2026.png",
           "summary": {
             "source": "Sentinel-2 L2A median composite",
             "year": 2026
@@ -668,7 +668,7 @@
       "physical": {
         "before": {
           "timepoint": 2021,
-          "image_path": "/Users/franciscopecora/Downloads/profile_2_9_2021.png",
+          "image_path": "profiles/profile_2_9_2021.png",
           "summary": {
             "source": "Sentinel-2 L2A median composite",
             "year": 2021
@@ -676,7 +676,7 @@
         },
         "after": {
           "timepoint": 2026,
-          "image_path": "/Users/franciscopecora/Downloads/profile_2_9_2026.png",
+          "image_path": "profiles/profile_2_9_2026.png",
           "summary": {
             "source": "Sentinel-2 L2A median composite",
             "year": 2026
@@ -749,7 +749,7 @@
       "physical": {
         "before": {
           "timepoint": 2021,
-          "image_path": "/Users/franciscopecora/Downloads/profile_2_10_2021.png",
+          "image_path": "profiles/profile_2_10_2021.png",
           "summary": {
             "source": "Sentinel-2 L2A median composite",
             "year": 2021
@@ -757,7 +757,7 @@
         },
         "after": {
           "timepoint": 2026,
-          "image_path": "/Users/franciscopecora/Downloads/profile_2_10_2026.png",
+          "image_path": "profiles/profile_2_10_2026.png",
           "summary": {
             "source": "Sentinel-2 L2A median composite",
             "year": 2026
@@ -830,7 +830,7 @@
       "physical": {
         "before": {
           "timepoint": 2021,
-          "image_path": "/Users/franciscopecora/Downloads/profile_3_11_2021.png",
+          "image_path": "profiles/profile_3_11_2021.png",
           "summary": {
             "source": "Sentinel-2 L2A median composite",
             "year": 2021
@@ -838,7 +838,7 @@
         },
         "after": {
           "timepoint": 2026,
-          "image_path": "/Users/franciscopecora/Downloads/profile_3_11_2026.png",
+          "image_path": "profiles/profile_3_11_2026.png",
           "summary": {
             "source": "Sentinel-2 L2A median composite",
             "year": 2026
@@ -912,7 +912,7 @@
       "physical": {
         "before": {
           "timepoint": 2021,
-          "image_path": "/Users/franciscopecora/Downloads/profile_3_12_2021.png",
+          "image_path": "profiles/profile_3_12_2021.png",
           "summary": {
             "source": "Sentinel-2 L2A median composite",
             "year": 2021
@@ -920,7 +920,7 @@
         },
         "after": {
           "timepoint": 2026,
-          "image_path": "/Users/franciscopecora/Downloads/profile_3_12_2026.png",
+          "image_path": "profiles/profile_3_12_2026.png",
           "summary": {
             "source": "Sentinel-2 L2A median composite",
             "year": 2026
@@ -994,7 +994,7 @@
       "physical": {
         "before": {
           "timepoint": 2021,
-          "image_path": "/Users/franciscopecora/Downloads/profile_3_13_2021.png",
+          "image_path": "profiles/profile_3_13_2021.png",
           "summary": {
             "source": "Sentinel-2 L2A median composite",
             "year": 2021
@@ -1002,7 +1002,7 @@
         },
         "after": {
           "timepoint": 2026,
-          "image_path": "/Users/franciscopecora/Downloads/profile_3_13_2026.png",
+          "image_path": "profiles/profile_3_13_2026.png",
           "summary": {
             "source": "Sentinel-2 L2A median composite",
             "year": 2026
@@ -1075,7 +1075,7 @@
       "physical": {
         "before": {
           "timepoint": 2021,
-          "image_path": "/Users/franciscopecora/Downloads/profile_3_14_2021.png",
+          "image_path": "profiles/profile_3_14_2021.png",
           "summary": {
             "source": "Sentinel-2 L2A median composite",
             "year": 2021
@@ -1083,7 +1083,7 @@
         },
         "after": {
           "timepoint": 2026,
-          "image_path": "/Users/franciscopecora/Downloads/profile_3_14_2026.png",
+          "image_path": "profiles/profile_3_14_2026.png",
           "summary": {
             "source": "Sentinel-2 L2A median composite",
             "year": 2026
@@ -1156,7 +1156,7 @@
       "physical": {
         "before": {
           "timepoint": 2021,
-          "image_path": "/Users/franciscopecora/Downloads/profile_3_15_2021.png",
+          "image_path": "profiles/profile_3_15_2021.png",
           "summary": {
             "source": "Sentinel-2 L2A median composite",
             "year": 2021
@@ -1164,7 +1164,7 @@
         },
         "after": {
           "timepoint": 2026,
-          "image_path": "/Users/franciscopecora/Downloads/profile_3_15_2026.png",
+          "image_path": "profiles/profile_3_15_2026.png",
           "summary": {
             "source": "Sentinel-2 L2A median composite",
             "year": 2026
